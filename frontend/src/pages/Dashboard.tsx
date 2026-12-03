@@ -11,7 +11,8 @@ import {
   Zap,
   Users,
   Calendar,
-  BarChart3
+  BarChart3,
+  Mic
 } from 'lucide-react'
 import StatCard from '../components/dashboard/StatCard'
 import ActivityChart from '../components/dashboard/ActivityChart'
@@ -19,6 +20,7 @@ import RecentMessages from '../components/dashboard/RecentMessages'
 import AIInsights from '../components/dashboard/AIInsights'
 import ResurrectionScore from '../components/dashboard/ResurrectionScore'
 import { DashboardStats } from '../types/dashboard'
+import api from '../services/api'
 
 const Dashboard: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats>({
@@ -32,22 +34,23 @@ const Dashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    // Simulate API call to fetch dashboard stats
     const fetchDashboardStats = async () => {
       setIsLoading(true)
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Mock data for demo
-      setStats({
-        totalMessages: 142,
-        unreadMessages: 8,
-        urgentMessages: 3,
-        tasksExtracted: 67,
-        averageProcessingTime: 12.5,
-        aiConfidence: 94.2,
-      })
-      setIsLoading(false)
+      try {
+        const s = await api.dashboardStats()
+        setStats({
+          totalMessages: s.total_messages,
+          unreadMessages: s.unread_messages,
+          urgentMessages: s.critical_priority + s.high_priority,
+          tasksExtracted: s.tasks_pending + s.tasks_done,
+          averageProcessingTime: 0,
+          aiConfidence: s.avg_confidence,
+        })
+      } catch {
+        // Backend unreachable — leave zeroed stats
+      } finally {
+        setIsLoading(false)
+      }
     }
 
     fetchDashboardStats()

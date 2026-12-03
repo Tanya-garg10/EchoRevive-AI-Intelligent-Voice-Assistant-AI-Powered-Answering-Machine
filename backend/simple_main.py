@@ -18,7 +18,7 @@ async def health_check():
 
 @app.get("/test")
 async def test_endpoint():
-    return {"test": "ok", "message": "Backend is running on port 8080"}
+    return {"test": "ok", "message": "Backend is running on port 8000"}
 
 if __name__ == "__main__":
-    uvicorn.run("simple_main:app", host="0.0.0.0", port=8080, reload=True)
+    uvicorn.run("simple_main:app", host="0.0.0.0", port=8000, reload=True)

@@ -97,7 +97,7 @@ class AuthService:
         
         # Create new user
         user = User(
-            id=uuid.uuid4(),
+            id=str(uuid.uuid4()),
             email=user_data.email,
             name=user_data.name,
             password_hash=self.get_password_hash(user_data.password),
@@ -116,7 +116,7 @@ class AuthService:
     async def get_user_by_id(self, db: AsyncSession, user_id: str) -> User:
         """Get a user by ID."""
         result = await db.execute(
-            select(User).where(User.id == uuid.UUID(user_id), User.is_active == True)
+            select(User).where(User.id == user_id, User.is_active == True)
         )
         user = result.scalar_one_or_none()
         
@@ -155,7 +155,7 @@ class AuthService:
         
         # Create new demo user
         demo_user = User(
-            id=uuid.uuid4(),
+            id=str(uuid.uuid4()),
             email=demo_email,
             name="Demo User",
             password_hash=self.get_password_hash("demo_password_123!"),

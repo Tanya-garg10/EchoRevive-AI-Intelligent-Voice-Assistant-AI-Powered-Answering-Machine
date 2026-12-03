@@ -116,7 +116,7 @@ npm run dev
 
 - **Frontend**: http://localhost:5173
 - **Backend API**: http://localhost:8000
-- **API Documentation**: http://localhost:8000/docs
+- **API Documentation**: http://localhost:8000/api/docs
 
 ## 📁 Project Structure
 
@@ -132,7 +132,7 @@ echorevive-ai/
 │   │   │   └── models/        # SQLAlchemy models
 │   │   ├── schemas/           # Pydantic schemas
 │   │   ├── services/          # Business logic
-│   │   ├── agents/            # AI agents (future)
+│   │   ├── agents/            # AI agents (transcription, Gemini intelligence, pipeline)
 │   │   └── utils/             # Utilities
 │   ├── alembic/               # Database migrations
 │   ├── uploads/               # Audio file storage
@@ -177,8 +177,13 @@ SECRET_KEY=your-secret-key-here
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 
-# Google Gemini AI
+# Google Gemini AI (intelligence engine)
 GEMINI_API_KEY=your-gemini-api-key-here
+GEMINI_MODEL=gemini-2.5-flash
+
+# Groq Whisper (speech-to-text)
+GROQ_API_KEY=your-groq-api-key-here
+GROQ_STT_MODEL=whisper-large-v3-turbo
 
 # File Upload
 MAX_UPLOAD_SIZE=52428800  # 50MB
@@ -258,16 +263,36 @@ POST /api/v1/auth/login        - Login user
 POST /api/v1/auth/refresh      - Refresh access token
 ```
 
-### Message Endpoints (Coming Soon)
+### Message Endpoints
 
 ```
-POST /api/v1/messages/upload   - Upload audio message
-GET  /api/v1/messages          - Get user messages
-GET  /api/v1/messages/{id}     - Get specific message
-DELETE /api/v1/messages/{id}   - Delete message
+POST  /api/v1/messages/upload   - Upload audio → runs full AI pipeline (transcription → analysis → tasks)
+GET   /api/v1/messages          - List messages (filters: status, priority, intent, search)
+GET   /api/v1/messages/{id}     - Message detail with transcription, analysis and tasks
+PATCH /api/v1/messages/{id}     - Update status / importance
+GET   /api/v1/messages/audio/{filename} - Stream uploaded audio
 ```
 
-### Full API documentation available at: `http://localhost:8000/docs`
+### AI Pipeline
+
+```
+Audio → Groq Whisper (transcription) → Gemini (intent, priority, entities,
+tasks, summary, suggested reply, quality) → SQLite persistence
+```
+
+### Other Endpoints
+
+```
+GET   /api/v1/dashboard/stats   - Aggregate dashboard metrics
+GET   /api/v1/dashboard/recent  - Recent messages feed
+GET   /api/v1/tasks             - AI-extracted tasks
+PATCH /api/v1/tasks/{id}        - Update task status/priority
+GET   /api/v1/replies           - Generated replies
+POST  /api/v1/replies/generate  - Generate a contextual reply (Gemini)
+GET   /api/v1/conversations     - Messages grouped by contact
+```
+
+### Full API documentation available at: `http://localhost:8000/api/docs`
 
 ## 🧪 Testing
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Play, Pause, Volume2, Calendar, Phone, User, Clock, CheckCircle } from 'lucide-react'
+import { Play, Pause, Volume2, Calendar, Phone, User, Clock, CheckCircle, Brain, MessageSquare, ArrowRight } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 
 const DemoPreview: React.FC = () => {

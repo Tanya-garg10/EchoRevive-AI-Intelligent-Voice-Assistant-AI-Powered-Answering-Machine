@@ -1,449 +1,302 @@
-import React, { useState, useRef, useEffect } from 'react'
-import { 
-  Mic, 
-  MicOff, 
-  Play, 
-  Pause, 
-  StopCircle, 
-  Upload, 
-  Trash2, 
-  Download,
-  Volume2,
-  Clock,
-  Settings,
-  Sparkles,
-  Brain,
-  Zap,
-  CheckCircle,
-  AlertTriangle
-} from 'lucide-react'
-import AudioRecorder from '../components/recording/AudioRecorder'
-import WaveformVisualizer from '../components/recording/WaveformVisualizer'
-import AudioPlayer from '../components/recording/AudioPlayer'
-import RecordingControls from '../components/recording/RecordingControls'
-import FileUploader from '../components/recording/FileUploader'
-import RecordingStats from '../components/recording/RecordingStats'
+import React, { useState, useRef, useEffect } from 'react';
+import { Mic, Square, Play, Pause, Upload, Trash2, Zap } from 'lucide-react';
+import api, { PipelineExecution, VoiceMessage } from '../services/api';
+
+type RecordingState = 'idle' | 'recording' | 'paused' | 'done';
 
 const RecordingStudio: React.FC = () => {
-  const [recordingState, setRecordingState] = useState<'idle' | 'recording' | 'paused'>('idle')
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null)
-  const [audioUrl, setAudioUrl] = useState<string | null>(null)
-  const [recordingDuration, setRecordingDuration] = useState(0)
-  const [audioLevels, setAudioLevels] = useState<number[]>([])
-  const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
-  const [recordingStats, setRecordingStats] = useState({
-    totalRecordings: 12,
-    totalDuration: 1845,
-    averageLength: 153.75,
-    lastRecording: '2 hours ago'
-  })
+  const [state, setState] = useState<RecordingState>('idle');
+  const [seconds, setSeconds] = useState(0);
+  const [audioURL, setAudioURL] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [bars, setBars] = useState<number[]>(Array(40).fill(2));
+  const [isDragging, setIsDragging] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [processed, setProcessed] = useState(false);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [result, setResult] = useState<{ message: VoiceMessage; executions: PipelineExecution[] } | null>(null);
+  const [processError, setProcessError] = useState<string | null>(null);
 
-  const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const waveRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Start recording
-  const handleStartRecording = () => {
-    setRecordingState('recording')
-    setAudioBlob(null)
-    setAudioUrl(null)
-    setAudioLevels([])
-    setRecordingDuration(0)
-    
-    // Start timer
-    timerRef.current = setInterval(() => {
-      setRecordingDuration(prev => prev + 1)
-      // Simulate audio levels
-      setAudioLevels(prev => [...prev, Math.random() * 100])
-    }, 1000)
-  }
-
-  // Pause recording
-  const handlePauseRecording = () => {
-    setRecordingState('paused')
-    if (timerRef.current) {
-      clearInterval(timerRef.current)
-      timerRef.current = null
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunksRef.current = [];
+      mr.ondataavailable = e => chunksRef.current.push(e.data);
+      mr.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' });
+        setAudioBlob(blob);
+        setAudioURL(URL.createObjectURL(blob));
+        setState('done');
+      };
+      mr.start();
+      mediaRecorderRef.current = mr;
+      setState('recording');
+      setSeconds(0);
+      timerRef.current = setInterval(() => setSeconds(s => s + 1), 1000);
+      waveRef.current = setInterval(() => setBars(Array(40).fill(0).map(() => Math.random() * 36 + 4)), 80);
+    } catch {
+      alert('Microphone permission required. Please allow access and try again.');
     }
-  }
+  };
 
-  // Stop recording
-  const handleStopRecording = () => {
-    setRecordingState('idle')
-    if (timerRef.current) {
-      clearInterval(timerRef.current)
-      timerRef.current = null
+  const pauseRecording = () => {
+    if (mediaRecorderRef.current?.state === 'recording') {
+      mediaRecorderRef.current.pause();
+      setState('paused');
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (waveRef.current) clearInterval(waveRef.current);
+      setBars(Array(40).fill(2));
     }
-    
-    // Create mock audio blob
-    const mockBlob = new Blob(['mock audio data'], { type: 'audio/webm' })
-    setAudioBlob(mockBlob)
-    setAudioUrl(URL.createObjectURL(mockBlob))
-    
-    // Update stats
-    setRecordingStats(prev => ({
-      ...prev,
-      totalRecordings: prev.totalRecordings + 1,
-      totalDuration: prev.totalDuration + recordingDuration,
-      averageLength: (prev.totalDuration + recordingDuration) / (prev.totalRecordings + 1),
-      lastRecording: 'Just now'
-    }))
-  }
+  };
 
-  // Handle file upload
-  const handleFileUpload = (files: File[]) => {
-    setUploadedFiles(prev => [...prev, ...files])
-    // Create URL for first uploaded file
-    if (files.length > 0 && !audioUrl) {
-      const url = URL.createObjectURL(files[0])
-      setAudioUrl(url)
+  const resumeRecording = () => {
+    if (mediaRecorderRef.current?.state === 'paused') {
+      mediaRecorderRef.current.resume();
+      setState('recording');
+      timerRef.current = setInterval(() => setSeconds(s => s + 1), 1000);
+      waveRef.current = setInterval(() => setBars(Array(40).fill(0).map(() => Math.random() * 36 + 4)), 80);
     }
-  }
+  };
 
-  // Handle delete recording
-  const handleDeleteRecording = () => {
-    setAudioBlob(null)
-    setAudioUrl(null)
-    setAudioLevels([])
-    setRecordingDuration(0)
-  }
+  const stopRecording = () => {
+    mediaRecorderRef.current?.stop();
+    mediaRecorderRef.current?.stream.getTracks().forEach(t => t.stop());
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (waveRef.current) clearInterval(waveRef.current);
+    setBars(Array(40).fill(2));
+  };
 
-  // Format duration
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-  }
+  const reset = () => {
+    setState('idle'); setSeconds(0); setAudioURL(null);
+    setFileName(null); setProcessed(false); setPlaying(false);
+    setAudioBlob(null); setResult(null); setProcessError(null);
+    setBars(Array(40).fill(2));
+  };
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current)
-      }
-      if (audioUrl) {
-        URL.revokeObjectURL(audioUrl)
-      }
+  const handleFile = (file: File) => {
+    if (!file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|ogg|flac|webm|mp4)$/i.test(file.name)) { alert('Please upload an audio file.'); return; }
+    if (file.size > 50 * 1024 * 1024) { alert('File must be under 50MB.'); return; }
+    setAudioBlob(file);
+    setAudioURL(URL.createObjectURL(file));
+    setFileName(file.name);
+    setState('done');
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault(); setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  };
+
+  const processAudio = async () => {
+    if (!audioBlob) return;
+    setProcessing(true);
+    setProcessError(null);
+    try {
+      const res = await api.uploadMessage(audioBlob, {
+        filename: fileName || `recording-${Date.now()}.webm`,
+        duration_seconds: seconds,
+      });
+      setResult({ message: res.message, executions: res.pipeline.executions });
+      setProcessed(true);
+    } catch (e: any) {
+      setProcessError(e?.message || 'Processing failed — is the backend running?');
+    } finally {
+      setProcessing(false);
     }
-  }, [audioUrl])
+  };
+
+  const fmt = (s: number) => `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
+
+  useEffect(() => () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (waveRef.current) clearInterval(waveRef.current);
+  }, []);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold mb-2 text-gradient-primary">
-            Voice Recording Studio
-          </h1>
-          <p className="text-soft-cream/70">
-            Record, upload, and process voice messages with AI-powered intelligence
-          </p>
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-4xl font-bold mb-2" style={{ color: 'var(--color-warm-ivory)' }}>Recording Studio</h1>
+        <p style={{ color: 'var(--color-cool-gray)' }}>Record a new voice message or upload an audio file for AI analysis</p>
+      </div>
+
+      {/* Main studio */}
+      <div className="card text-center">
+        {/* Timer */}
+        <div className="text-6xl font-bold font-mono mb-2 tabular-nums"
+          style={{ color: state === 'recording' ? 'var(--color-electric-orange)' : 'var(--color-warm-ivory)' }}>
+          {fmt(seconds)}
         </div>
-        
-        <div className="flex items-center space-x-3 mt-4 md:mt-0">
-          <button className="btn-secondary flex items-center space-x-2">
-            <Settings className="w-5 h-5" />
-            <span>Settings</span>
-          </button>
+
+        {/* Status */}
+        <div className="flex items-center justify-center gap-2 mb-8 h-6">
+          {state === 'recording' && (
+            <>
+              <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: 'var(--color-error)' }} />
+              <span className="text-sm font-medium" style={{ color: 'var(--color-error)' }}>RECORDING</span>
+            </>
+          )}
+          {state === 'paused' && <span className="text-sm font-medium" style={{ color: 'var(--color-warning)' }}>PAUSED</span>}
+          {state === 'idle' && <span className="text-sm" style={{ color: 'var(--color-cool-gray)' }}>Ready to record</span>}
+          {state === 'done' && <span className="text-sm font-medium" style={{ color: 'var(--color-success)' }}>Recording complete</span>}
+        </div>
+
+        {/* Waveform */}
+        <div className="h-16 flex items-end justify-center gap-0.5 mb-8 mx-auto max-w-sm">
+          {bars.map((h, i) => (
+            <div key={i} className="rounded-full flex-1 transition-all"
+              style={{
+                height: `${h}px`,
+                background: state === 'recording'
+                  ? `linear-gradient(to top, var(--color-electric-orange), var(--color-neon-violet))`
+                  : state === 'done' ? '#3D2060' : '#1a0f2e',
+                transition: state === 'recording' ? 'height 0.08s ease' : 'height 0.5s ease',
+                maxWidth: '8px',
+              }} />
+          ))}
+        </div>
+
+        {/* Controls */}
+        <div className="flex items-center justify-center gap-4">
+          {state === 'idle' && (
+            <button onClick={startRecording}
+              className="w-20 h-20 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95"
+              style={{ background: 'var(--gradient-accent)', boxShadow: '0 0 30px rgba(255,138,50,0.4)' }}>
+              <Mic className="w-8 h-8" style={{ color: 'var(--color-midnight-plum)' }} />
+            </button>
+          )}
+          {(state === 'recording' || state === 'paused') && (
+            <>
+              <button onClick={state === 'recording' ? pauseRecording : resumeRecording}
+                className="w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105"
+                style={{ background: 'var(--glass-bg)', border: '2px solid var(--color-neon-violet)', color: 'var(--color-neon-violet)' }}>
+                {state === 'recording' ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+              </button>
+              <button onClick={stopRecording}
+                className="w-20 h-20 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95"
+                style={{ background: 'var(--color-error)', boxShadow: '0 0 20px rgba(239,68,68,0.3)' }}>
+                <Square className="w-7 h-7" style={{ color: 'white' }} />
+              </button>
+            </>
+          )}
+          {state === 'done' && (
+            <button onClick={reset}
+              className="w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105"
+              style={{ background: 'var(--glass-bg)', border: '2px solid var(--glass-border)', color: 'var(--color-cool-gray)' }}>
+              <Trash2 className="w-5 h-5" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Main recording area */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Recording controls and visualization */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Recording card */}
-          <div className="card-glass">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h2 className="text-xl font-bold mb-1 text-gradient-primary">
-                    Live Recording
-                  </h2>
-                  <p className="text-sm text-soft-cream/60">
-                    Record using your microphone or upload existing audio files
-                  </p>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <div className={`w-3 h-3 rounded-full ${
-                    recordingState === 'recording' ? 'bg-error-red animate-pulse' :
-                    recordingState === 'paused' ? 'bg-warning-amber' :
-                    'bg-success-green'
-                  }`} />
-                  <span className="text-sm text-soft-cream/60">
-                    {recordingState === 'recording' ? 'Recording' :
-                     recordingState === 'paused' ? 'Paused' :
-                     'Ready'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Recording timer */}
-              <div className="flex items-center justify-center mb-8">
-                <div className="text-center">
-                  <div className="text-5xl font-bold text-gradient-primary mb-2">
-                    {formatDuration(recordingDuration)}
-                  </div>
-                  <div className="text-sm text-soft-cream/60">
-                    Recording duration
-                  </div>
-                </div>
-              </div>
-
-              {/* Waveform visualization */}
-              <div className="mb-8">
-                <WaveformVisualizer
-                  audioLevels={audioLevels}
-                  isRecording={recordingState === 'recording'}
-                  duration={recordingDuration}
-                />
-              </div>
-
-              {/* Recording controls */}
-              <div className="mb-8">
-                <RecordingControls
-                  recordingState={recordingState}
-                  onStart={handleStartRecording}
-                  onPause={handlePauseRecording}
-                  onStop={handleStopRecording}
-                  onDelete={handleDeleteRecording}
-                  hasRecording={!!audioBlob}
-                />
-              </div>
-
-              {/* Audio level indicator */}
-              <div className="mb-6">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
-                    <Volume2 className="w-4 h-4 text-subtle-cyan" />
-                    <span className="text-sm text-soft-cream/60">Audio Level</span>
-                  </div>
-                  <span className="text-sm font-medium">
-                    {recordingState === 'recording' ? 'Optimal' : 'Idle'}
-                  </span>
-                </div>
-                <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full ${
-                      recordingState === 'recording' 
-                        ? 'bg-gradient-to-r from-halloween-orange to-error-red animate-pulse' 
-                        : 'bg-soft-cream/20'
-                    }`}
-                    style={{ 
-                      width: recordingState === 'recording' 
-                        ? `${70 + Math.sin(Date.now() / 200) * 30}%` 
-                        : '0%' 
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* File uploader */}
-          <div className="card-glass">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h2 className="text-xl font-bold mb-1 text-gradient-primary">
-                    Upload Audio Files
-                  </h2>
-                  <p className="text-sm text-soft-cream/60">
-                    Supported formats: MP3, WAV, M4A, OGG, FLAC (max 50MB)
-                  </p>
-                </div>
-                <Upload className="w-5 h-5 text-subtle-cyan" />
-              </div>
-              
-              <FileUploader
-                onUpload={handleFileUpload}
-                uploadedFiles={uploadedFiles}
-                maxSizeMB={50}
-                allowedFormats={['.mp3', '.wav', '.m4a', '.ogg', '.flac']}
-              />
-            </div>
-          </div>
+      {/* Upload zone */}
+      {state === 'idle' && (
+        <div
+          onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className="card border-2 border-dashed text-center transition-all duration-200 cursor-pointer"
+          style={{ borderColor: isDragging ? 'var(--color-electric-orange)' : 'var(--glass-border)', background: isDragging ? 'rgba(255,138,50,0.05)' : 'var(--glass-dark-bg)' }}
+          onClick={() => document.getElementById('fileInput')?.click()}
+        >
+          <Upload className="w-10 h-10 mx-auto mb-3" style={{ color: isDragging ? 'var(--color-electric-orange)' : 'var(--color-cool-gray)' }} />
+          <p className="text-lg font-semibold mb-1" style={{ color: 'var(--color-warm-ivory)' }}>
+            {isDragging ? 'Drop it here!' : 'Upload Audio File'}
+          </p>
+          <p className="text-sm" style={{ color: 'var(--color-cool-gray)' }}>Drag & drop or click · MP3, WAV, M4A, OGG up to 50MB</p>
+          <input id="fileInput" type="file" accept="audio/*" className="hidden" onChange={e => { if (e.target.files?.[0]) handleFile(e.target.files[0]); }} />
         </div>
+      )}
 
-        {/* Right: Audio player and AI processing */}
-        <div className="space-y-6">
-          {/* Audio player */}
-          {audioUrl && (
-            <div className="card-glass">
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <div>
-                    <h2 className="text-xl font-bold mb-1 text-gradient-primary">
-                      Current Recording
-                    </h2>
-                    <p className="text-sm text-soft-cream/60">
-                      {formatDuration(recordingDuration)} • {audioBlob ? 'Recorded' : 'Uploaded'}
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 rounded-full bg-gradient-accent flex items-center justify-center">
-                    <Mic className="w-5 h-5 text-white" />
-                  </div>
-                </div>
+      {/* Playback & process */}
+      {state === 'done' && audioURL && (
+        <div className="card space-y-4">
+          <h3 className="text-lg font-semibold" style={{ color: 'var(--color-warm-ivory)' }}>
+            {fileName || 'Your Recording'}
+          </h3>
+          <audio controls src={audioURL} className="w-full" style={{ accentColor: 'var(--color-electric-orange)' }} />
 
-                <AudioPlayer
-                  audioUrl={audioUrl}
-                  duration={recordingDuration}
-                  title={audioBlob ? 'New Recording' : uploadedFiles[0]?.name || 'Audio File'}
-                />
+          {!processed && !processing && (
+            <button onClick={processAudio}
+              className="w-full py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-3 transition-all duration-200 hover:-translate-y-1"
+              style={{ background: 'var(--gradient-accent)', color: 'var(--color-midnight-plum)', boxShadow: 'var(--shadow-glow-orange)' }}>
+              <Zap className="w-6 h-6" /> Process with AI
+            </button>
+          )}
+
+          {processing && (
+            <div className="flex flex-col items-center gap-4 py-6">
+              <div className="flex gap-2">
+                {['Uploading…', 'Transcribing (Whisper)…', 'Gemini Analysis…', 'Extracting Tasks…'].map((step, i) => (
+                  <div key={i} className="px-3 py-1.5 rounded-full text-xs font-medium animate-pulse"
+                    style={{ background: 'rgba(168,85,247,0.2)', color: '#C084FC', animationDelay: `${i * 0.3}s` }}>
+                    {step}
+                  </div>
+                ))}
               </div>
+              <p style={{ color: 'var(--color-cool-gray)' }}>AI agents are processing your message…</p>
             </div>
           )}
 
-          {/* Recording stats */}
-          <RecordingStats stats={recordingStats} />
-
-          {/* AI Processing Panel */}
-          <div className="card-glass">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h2 className="text-xl font-bold mb-1 text-gradient-primary">
-                    AI Processing
-                  </h2>
-                  <p className="text-sm text-soft-cream/60">
-                    Ready to analyze your recording
-                  </p>
-                </div>
-                <Sparkles className="w-5 h-5 text-subtle-cyan" />
-              </div>
-
-              <div className="space-y-4">
-                {/* Processing steps */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-6 h-6 rounded-full bg-gradient-primary flex items-center justify-center">
-                        <span className="text-xs font-bold">1</span>
-                      </div>
-                      <span className="text-sm">Transcription</span>
-                    </div>
-                    <CheckCircle className="w-4 h-4 text-success-green" />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-6 h-6 rounded-full bg-gradient-primary flex items-center justify-center">
-                        <span className="text-xs font-bold">2</span>
-                      </div>
-                      <span className="text-sm">Intent Detection</span>
-                    </div>
-                    <CheckCircle className="w-4 h-4 text-success-green" />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-6 h-6 rounded-full bg-gradient-primary flex items-center justify-center">
-                        <span className="text-xs font-bold">3</span>
-                      </div>
-                      <span className="text-sm">Priority Classification</span>
-                    </div>
-                    <div className="w-4 h-4 rounded-full bg-warning-amber animate-pulse" />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-6 h-6 rounded-full bg-gradient-primary flex items-center justify-center">
-                        <span className="text-xs font-bold">4</span>
-                      </div>
-                      <span className="text-sm">Action Extraction</span>
-                    </div>
-                    <div className="w-4 h-4 rounded-full bg-white/20" />
-                  </div>
-                </div>
-
-                {/* Process button */}
-                <button
-                  disabled={!audioUrl}
-                  className={`
-                    w-full py-3 rounded-lg font-medium transition-all duration-200 flex items-center justify-center space-x-2
-                    ${audioUrl 
-                      ? 'bg-gradient-primary text-white hover:scale-[1.02]' 
-                      : 'bg-white/5 text-soft-cream/40 cursor-not-allowed'
-                    }
-                  `}
-                >
-                  <Brain className="w-5 h-5" />
-                  <span>Process with AI Agents</span>
-                  <Zap className="w-5 h-5" />
-                </button>
-
-                {/* Processing info */}
-                <div className="p-3 rounded-lg bg-gradient-to-r from-electric-violet/10 to-subtle-cyan/10">
-                  <div className="flex items-center space-x-2 mb-1">
-                    <AlertTriangle className="w-4 h-4 text-warning-amber" />
-                    <span className="text-sm font-medium">Processing Note</span>
-                  </div>
-                  <p className="text-xs text-soft-cream/60">
-                    AI analysis typically takes 10-30 seconds depending on audio length and complexity.
-                    All 6 AI agents will work together to extract maximum intelligence.
-                  </p>
-                </div>
-              </div>
+          {processError && (
+            <div className="p-4 rounded-xl" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)' }}>
+              <p className="font-semibold mb-1" style={{ color: '#FCA5A5' }}>Processing failed</p>
+              <p className="text-sm" style={{ color: 'var(--color-cool-gray)' }}>{processError}</p>
             </div>
-          </div>
-        </div>
-      </div>
+          )}
 
-      {/* Recent recordings */}
-      {uploadedFiles.length > 0 && (
-        <div className="card-glass">
-          <div className="p-6">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-xl font-bold mb-1 text-gradient-primary">
-                  Recent Recordings & Uploads
-                </h2>
-                <p className="text-sm text-soft-cream/60">
-                  {uploadedFiles.length} file(s) ready for processing
+          {processed && result && (
+            <div className="space-y-3">
+              <div className="p-4 rounded-xl" style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)' }}>
+                <p className="font-semibold mb-1" style={{ color: '#6EE7B7' }}>✅ Processing Complete!</p>
+                <p className="text-sm" style={{ color: 'var(--color-cool-gray)' }}>
+                  {result.message.analysis?.primary_intent ?? 'unknown'} · priority {result.message.priority} · {result.message.task_count} task(s)
                 </p>
               </div>
-              <button className="text-sm text-subtle-cyan hover:text-electric-violet transition-colors">
-                View all →
-              </button>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {uploadedFiles.slice(0, 3).map((file, index) => (
-                <div key={index} className="p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all duration-200">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center">
-                        <Mic className="w-4 h-4 text-white" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-medium truncate max-w-[180px]">
-                          {file.name}
-                        </div>
-                        <div className="text-xs text-soft-cream/60">
-                          {(file.size / (1024 * 1024)).toFixed(2)} MB
-                        </div>
-                      </div>
+              {/* Agent execution log */}
+              <div className="p-4 rounded-xl" style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}>
+                <p className="text-sm font-semibold mb-2" style={{ color: 'var(--color-warm-ivory)' }}>Agent Execution Log</p>
+                <div className="space-y-1.5">
+                  {result.executions.map((e, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs font-mono">
+                      <span style={{ color: e.status === 'completed' ? '#6EE7B7' : e.status === 'failed' ? '#FCA5A5' : 'var(--color-cool-gray)' }}>
+                        {e.status === 'completed' ? '✓' : e.status === 'failed' ? '✗' : '–'}
+                      </span>
+                      <span style={{ color: 'var(--color-warm-ivory)' }}>{e.agent}</span>
+                      <span style={{ color: 'var(--color-cool-gray)' }}>{e.output_summary}</span>
+                      <span style={{ color: 'var(--color-cool-gray)' }}>{e.duration_ms}ms</span>
                     </div>
-                    <button className="text-soft-cream/40 hover:text-error-red transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <button className="text-xs text-subtle-cyan hover:text-electric-violet transition-colors">
-                      Process
-                    </button>
-                    <button className="text-xs text-soft-cream/60 hover:text-white transition-colors flex items-center space-x-1">
-                      <Play className="w-3 h-3" />
-                      <span>Play</span>
-                    </button>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+
+              {result.message.transcription && (
+                <div className="p-4 rounded-xl" style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}>
+                  <p className="text-sm font-semibold mb-1" style={{ color: 'var(--color-warm-ivory)' }}>Transcription</p>
+                  <p className="text-sm" style={{ color: 'var(--color-cool-gray)' }}>&ldquo;{result.message.transcription.text}&rdquo;</p>
+                </div>
+              )}
+
+              {result.message.analysis?.suggested_response && (
+                <div className="p-4 rounded-xl" style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}>
+                  <p className="text-sm font-semibold mb-1" style={{ color: 'var(--color-warm-ivory)' }}>Suggested Reply</p>
+                  <p className="text-sm" style={{ color: 'var(--color-cool-gray)' }}>{result.message.analysis.suggested_response}</p>
+                </div>
+              )}
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
-export default RecordingStudio
+export default RecordingStudio;

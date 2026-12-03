@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EchoRevive AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>body{font-family:system-ui}.gradient-bg{background:linear-gradient(135deg,#2E1B47,#8A2BE2)}.glass{background:rgba(255,255,255,0.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.2)}.btn{background:linear-gradient(135deg,#FF6B35,#FF9E6D);color:#fff;padding:12px 24px;border-radius:12px;font-weight:600;border:none;cursor:pointer}.btn:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(255,107,53,0.3)}</style>
+</head>
+<body class="gradient-bg min-h-screen text-white">
+<nav class="glass p-4 sticky top-0">
+<div class="container mx-auto flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="text-3xl">🎙️</span>
+<span class="text-xl font-bold">EchoRevive AI</span>
+</div>
+<div class="flex gap-4">
+<a href="#" onclick="show('home')" class="hover:text-orange-400">Home</a>
+<a href="#" onclick="show('record')" class="hover:text-orange-400">Record</a>
+<a href="#" onclick="show('inbox')" class="hover:text-orange-400">Inbox</a>
+</div>
+<button class="btn" onclick="show('login')">Login</button>
+</div>
+</nav>
+
+<div id="home" class="container mx-auto px-6 py-20">
+<div class="text-center mb-16">
+<h1 class="text-6xl font-bold mb-6">Reviving the Classic Answering Machine<br><span class="text-orange-400">with AI-Powered Intelligence</span></h1>
+<p class="text-xl mb-8 max-w-3xl mx-auto">Transform passive voice messages into actionable intelligence</p>
+<button class="btn" onclick="show('record')">Try Demo</button>
+</div>
+<div class="grid md:grid-cols-3 gap-8">
+<div class="glass p-8 rounded-2xl">
+<div class="text-5xl mb-4">🎯</div>
+<h3 class="text-2xl font-bold mb-3">Smart Prioritization</h3>
+<p>AI automatically classifies messages as Critical, High, Normal, or Low priority</p>
+</div>
+<div class="glass p-8 rounded-2xl">
+<div class="text-5xl mb-4">📝</div>
+<h3 class="text-2xl font-bold mb-3">Task Extraction</h3>
+<p>Automatically identify actionable tasks and follow-ups from messages</p>
+</div>
+<div class="glass p-8 rounded-2xl">
+<div class="text-5xl mb-4">💬</div>
+<h3 class="text-2xl font-bold mb-3">AI Responses</h3>
+<p>Generate contextual, professional replies in various tones</p>
+</div>
+</div>
+</div>
+
+<div id="record" class="hidden container mx-auto px-6 py-12">
+<div class="max-w-3xl mx-auto glass p-12 rounded-3xl text-center">
+<h1 class="text-4xl font-bold mb-8">Recording Studio</h1>
+<div class="mb-8">
+<div id="status" class="text-xl mb-4">Ready to record</div>
+<div id="time" class="text-5xl font-bold mb-8">00:00</div>
+</div>
+<button id="recBtn" class="btn text-3xl w-20 h-20 rounded-full" onclick="toggleRec()">🎙️</button>
+<div class="mt-8">
+<input type="file" accept="audio/*" onchange="uploadFile(event)" class="text-white">
+</div>
+<div id="player" class="hidden mt-8">
+<audio id="audio" controls class="w-full"></audio>
+<button class="btn mt-4" onclick="process()">🤖 Process with AI</button>
+</div>
+<div id="result" class="hidden mt-8 text-left">
+<h3 class="text-2xl font-bold mb-4">AI Analysis</h3>
+<div class="space-y-4 text-lg">
+<div><b>📝 Transcription:</b><p class="mt-2">"Hi, this is John from Acme Corp. Can you send me the proposal by Friday? Thanks!"</p></div>
+<div><b>🎯 Intent:</b> <span class="bg-purple-600 px-3 py-1 rounded-full text-sm">Follow-up Request</span></div>
+<div><b>⚡ Priority:</b> <span class="bg-orange-500 px-3 py-1 rounded-full text-sm font-bold">HIGH</span></div>
+<div><b>✅ Tasks:</b>
+<ul class="list-disc list-inside mt-2">
+<li>Send proposal to John from Acme Corp</li>
+<li>Deadline: Friday</li>
+</ul>
+</div>
+<div><b>💬 Reply:</b><p class="bg-purple-900 p-4 rounded-xl mt-2 italic">"Hi John, Thanks for following up! I'll have the proposal ready by Thursday."</p></div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="inbox" class="hidden container mx-auto px-6 py-12">
+<h1 class="text-4xl font-bold mb-8">Voicemail Inbox</h1>
+<div class="glass p-6 rounded-2xl mb-6">
+<input type="text" placeholder="Search messages..." class="w-full bg-purple-900 text-white px-4 py-3 rounded-xl">
+</div>
+<div class="glass p-8 rounded-2xl text-center">
+<div class="text-6xl mb-4">📭</div>
+<div class="text-xl">No messages yet</div>
+<button class="btn mt-6" onclick="show('record')">Record First Message</button>
+</div>
+</div>
+
+<div id="login" class="hidden container mx-auto px-6 py-12">
+<div class="max-w-md mx-auto glass p-10 rounded-3xl">
+<h2 class="text-3xl font-bold mb-8 text-center">Welcome Back</h2>
+<form onsubmit="login(event)">
+<input type="email" placeholder="Email" class="w-full bg-purple-900 text-white px-4 py-3 rounded-xl mb-4" required>
+<input type="password" placeholder="Password" class="w-full bg-purple-900 text-white px-4 py-3 rounded-xl mb-6" required>
+<button type="submit" class="btn w-full">Login</button>
+</form>
+</div>
+</div>
+
+<script>
+let rec,chunks=[],timer,secs=0;
+function show(id){document.querySelectorAll('[id]').forEach(e=>{if(['home','record','inbox','login'].includes(e.id))e.classList.add('hidden')});document.getElementById(id).classList.remove('hidden')}
+async function toggleRec(){if(!rec||rec.state==='inactive'){const s=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(s);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{const blob=new Blob(chunks,{type:'audio/wav'});document.getElementById('audio').src=URL.createObjectURL(blob);document.getElementById('player').classList.remove('hidden')};rec.start();document.getElementById('recBtn').innerHTML='⏹️';document.getElementById('status').textContent='Recording...';secs=0;timer=setInterval(()=>{secs++;const m=Math.floor(secs/60).toString().padStart(2,'0');const s=(secs%60).toString().padStart(2,'0');document.getElementById('time').textContent=`${m}:${s}`},1000)}else{rec.stop();rec.stream.getTracks().forEach(t=>t.stop());clearInterval(timer);document.getElementById('recBtn').innerHTML='🎙️';document.getElementById('status').textContent='Complete'}}
+function uploadFile(e){const f=e.target.files[0];if(f){document.getElementById('audio').src=URL.createObjectURL(f);document.getElementById('player').classList.remove('hidden');document.getElementById('status').textContent='File: '+f.name}}
+function process(){document.getElementById('result').classList.remove('hidden');alert('AI Analysis Complete!')}
+function login(e){e.preventDefault();alert('Login feature coming soon!');show('record')}
+fetch('http://localhost:8000/health').then(r=>r.json()).then(d=>console.log('Backend:',d)).catch(e=>console.log('Backend offline'));
+</script>
+</body>
+</html>

@@ -2,62 +2,82 @@ from pydantic_settings import BaseSettings
 from typing import List, Optional
 import os
 
+
 class Settings(BaseSettings):
     # Application
     APP_NAME: str = "EchoRevive AI"
     APP_VERSION: str = "1.0.0"
-    DEBUG: bool = False
+    DEBUG: bool = True
     ENVIRONMENT: str = "development"
-    
+
     # Server
     HOST: str = "0.0.0.0"
     PORT: int = 8000
-    RELOAD: bool = True
-    
+
     # CORS
     CORS_ORIGINS: List[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
     ALLOWED_HOSTS: List[str] = ["*"]
-    
+
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./echorevive.db"
     DATABASE_ECHO: bool = False
-    
+
     # Security
-    SECRET_KEY: str = "your-secret-key-here-change-in-production"
+    SECRET_KEY: str = "change-this-secret-key-in-production-min-32-chars"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
-    
-    # AI Services
+
+    # ── AI Services ──────────────────────────────────────────
+    # Groq — speech-to-text via Whisper
+    GROQ_API_KEY: Optional[str] = None
+    GROQ_STT_MODEL: str = "whisper-large-v3-turbo"
+
+    # Google Gemini — intelligence engine
     GEMINI_API_KEY: Optional[str] = None
-    OPENAI_API_KEY: Optional[str] = None
-    
-    # File Upload
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+
+    # Google Cloud TTS (optional — browser fallback used if not set)
+    GOOGLE_APPLICATION_CREDENTIALS: Optional[str] = None
+    GOOGLE_TTS_ENABLED: bool = False
+
+    # ── File Upload ───────────────────────────────────────────
     MAX_FILE_SIZE_MB: int = 50
-    ALLOWED_AUDIO_FORMATS: List[str] = [".mp3", ".wav", ".m4a", ".ogg", ".flac"]
+    ALLOWED_AUDIO_FORMATS: List[str] = [".mp3", ".wav", ".m4a", ".ogg", ".flac", ".webm", ".mp4"]
     UPLOAD_DIR: str = "./uploads"
-    
-    # Audio Processing
+
+    # ── Audio Processing ──────────────────────────────────────
     MAX_AUDIO_DURATION_MINUTES: int = 10
     SAMPLE_RATE: int = 16000
-    
-    # Demo Mode
+
+    # ── Demo Mode ─────────────────────────────────────────────
     ENABLE_DEMO_MODE: bool = True
     DEMO_USER_EMAIL: str = "demo@echorevive.ai"
-    
-    # Logging
+
+    # ── Logging ───────────────────────────────────────────────
     LOG_LEVEL: str = "INFO"
-    LOG_FORMAT: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-    
+
+    # ── AI Agent Config ───────────────────────────────────────
+    # How long to wait for each agent (seconds)
+    AGENT_TIMEOUT: int = 30
+    # Retry on transient failures
+    AGENT_MAX_RETRIES: int = 2
+    # Minimum Gemini confidence to accept a result (0–1)
+    MIN_CONFIDENCE: float = 0.5
+
     class Config:
         env_file = ".env"
         case_sensitive = True
+        # Allow extra fields so we don't break if .env has old keys
+        extra = "ignore"
 
-# Create settings instance
+
 settings = Settings()
 
-# Ensure upload directory exists
+# Ensure upload directory exists on import
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)

@@ -12,8 +12,8 @@ export interface VoicemailMessage {
   audioUrl: string
   tags?: string[]
   notes?: string
-  createdAt: Date
-  updatedAt: Date
+  createdAt?: Date
+  updatedAt?: Date
 }
 
 export interface AIAnalysis {
@@ -22,7 +22,7 @@ export interface AIAnalysis {
   entities: string[]
   tasks: string[]
   sentiment: 'positive' | 'negative' | 'neutral' | 'urgent'
-  categories: string[]
+  categories?: string[]
   dates?: Date[]
   phoneNumbers?: string[]
   names?: string[]

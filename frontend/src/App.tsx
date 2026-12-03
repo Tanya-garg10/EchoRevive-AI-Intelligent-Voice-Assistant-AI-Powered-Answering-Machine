@@ -1,15 +1,21 @@
 ﻿import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
-import Layout from './components/layout/Layout'
+import AppShell from './components/layout/AppShell'
 import LandingPage from './pages/LandingPage'
-import Dashboard from './pages/Dashboard'
-import VoicemailInbox from './pages/VoicemailInbox'
+import Overview from './pages/Overview'
+import VoiceInbox from './pages/VoiceInbox'
 import RecordingStudio from './pages/RecordingStudio'
+import AIIntelligence from './pages/AIIntelligence'
+import AgentCenter from './pages/AgentCenter'
+import SmartTasks from './pages/SmartTasks'
+import ResponseStudio from './pages/ResponseStudio'
+import MemoryGraph from './pages/MemoryGraph'
+import Analytics from './pages/Analytics'
+import RetroRevival from './pages/RetroRevival'
+import Settings from './pages/Settings'
 import Login from './pages/Login'
 import Register from './pages/Register'
-import TestConnection from './pages/TestConnection'
-import ProtectedRoute from './components/auth/ProtectedRoute'
 import NotFound from './pages/NotFound'
 
 function App() {
@@ -22,20 +28,20 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/test" element={<TestConnection />} />
 
-            {/* Protected routes */}
-            <Route path="/app" element={
-              <ProtectedRoute>
-                <Layout />
-              </ProtectedRoute>
-            }>
-              <Route index element={<Dashboard />} />
-              <Route path="messages" element={<VoicemailInbox />} />
+            {/* Protected app routes */}
+            <Route path="/app" element={<AppShell />}>
+              <Route index element={<Overview />} />
+              <Route path="inbox" element={<VoiceInbox />} />
               <Route path="recording" element={<RecordingStudio />} />
-              <Route path="tasks" element={<div>Task Center</div>} />
-              <Route path="conversations" element={<div>Conversation Memory</div>} />
-              <Route path="settings" element={<div>Settings</div>} />
+              <Route path="intelligence" element={<AIIntelligence />} />
+              <Route path="agents" element={<AgentCenter />} />
+              <Route path="tasks" element={<SmartTasks />} />
+              <Route path="responses" element={<ResponseStudio />} />
+              <Route path="memory" element={<MemoryGraph />} />
+              <Route path="analytics" element={<Analytics />} />
+              <Route path="retro" element={<RetroRevival />} />
+              <Route path="settings" element={<Settings />} />
             </Route>
 
             {/* 404 */}

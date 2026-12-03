@@ -28,13 +28,17 @@ async def lifespan(app: FastAPI):
             await conn.run_sync(Base.metadata.create_all)
         logger.info("Database tables created successfully")
     except Exception as e:
-        logger.error(f"Failed to create database tables: {e}")
+        logger.warning(f"Failed to create database tables: {e}")
+        logger.info("Database initialization skipped - will work in demo mode")
     
     yield
     
     # Shutdown
     logger.info("Shutting down EchoRevive AI API server...")
-    await engine.dispose()
+    try:
+        await engine.dispose()
+    except:
+        pass
 
 # Create FastAPI app
 app = FastAPI(

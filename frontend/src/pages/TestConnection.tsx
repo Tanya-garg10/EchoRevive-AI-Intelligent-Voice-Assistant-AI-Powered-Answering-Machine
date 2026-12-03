@@ -2,7 +2,7 @@
 import { api } from '../services/api';
 
 function TestConnection() {
-  const [backendStatus, setBackendStatus] = useState(null);
+  const [backendStatus, setBackendStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -11,8 +11,8 @@ function TestConnection() {
       try {
         const health = await api.healthCheck();
         setBackendStatus(health);
-      } catch (error) {
-        setBackendStatus({ status: "error", error: error.message });
+      } catch (error: any) {
+        setBackendStatus({ status: "error", error: error?.message || String(error) });
       } finally {
         setLoading(false);
       }
