@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-background: #1A1A2E;
+    --color-surface: #2E1B47;
+    --color-text: #FFF9F0;
+    --color-border: rgba(255, 255, 255, 0.2);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-dark-slate text-soft-cream;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-midnight-purple;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-electric-violet rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-halloween-orange;
+  }
+}
+
+@layer components {
+  /* Glass effect */
+  .glass-effect {
+    @apply bg-white/10 backdrop-blur-glass border border-white/20;
+  }
+
+  /* Card styles */
+  .card {
+    @apply bg-surface rounded-card p-6 shadow-card;
+  }
+
+  .card-glass {
+    @apply glass-effect rounded-card p-6;
+  }
+
+  .card-interactive {
+    @apply card transition-all duration-300 hover:-translate-y-1 hover:shadow-card-hover;
+  }
+
+  /* Button styles */
+  .btn-primary {
+    @apply bg-gradient-accent text-white px-6 py-3 rounded-button font-semibold 
+           transition-all duration-200 hover:-translate-y-0.5 hover:shadow-button-primary
+           focus:outline-none focus:ring-2 focus:ring-halloween-orange focus:ring-offset-2 
+           focus:ring-offset-dark-slate disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply bg-transparent text-electric-violet border-2 border-electric-violet 
+           px-6 py-3 rounded-button font-semibold transition-all duration-200
+           hover:bg-electric-violet/10 focus:outline-none focus:ring-2 
+           focus:ring-electric-violet focus:ring-offset-2 focus:ring-offset-dark-slate
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-icon {
+    @apply w-12 h-12 rounded-full glass-effect flex items-center justify-center
+           transition-all duration-200 hover:bg-white/20 focus:outline-none 
+           focus:ring-2 focus:ring-white/30;
+  }
+
+  /* Input styles */
+  .input-field {
+    @apply bg-white/10 border-2 border-white/20 rounded-button px-4 py-3 
+           text-white placeholder-white/50 focus:outline-none focus:border-electric-violet
+           focus:ring-0 transition-colors duration-200;
+  }
+
+  /* Badge styles */
+  .badge {
+    @apply px-3 py-1 rounded-pill text-xs font-semibold uppercase tracking-wide;
+  }
+
+  .badge-critical {
+    @apply badge bg-error-red text-white;
+  }
+
+  .badge-high {
+    @apply badge bg-warning-amber text-white;
+  }
+
+  .badge-normal {
+    @apply badge bg-success-green text-white;
+  }
+
+  .badge-low {
+    @apply badge bg-warm-gray text-dark-slate;
+  }
+
+  /* Skeleton loader */
+  .skeleton {
+    @apply bg-gradient-to-r from-white/10 via-white/20 to-white/10 
+           bg-[length:200%_100%] animate-shimmer;
+  }
+}
+
+@layer utilities {
+  /* Text gradients */
+  .text-gradient-primary {
+    @apply bg-gradient-primary bg-clip-text text-transparent;
+  }
+
+  .text-gradient-accent {
+    @apply bg-gradient-accent bg-clip-text text-transparent;
+  }
+
+  /* Custom animations */
+  .animate-pulse-slow {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .animate-wave {
+    animation: wave 1.5s ease-in-out infinite;
+  }
+}
