@@ -319,7 +319,7 @@ git push origin feature/your-feature-name
 - [ ] Custom AI model training
 - [ ] API for third-party integrations
 - [ ] Mobile app
-- [ ] 
+      
 ## 🤝 Contributing
 
 We welcome contributions! Please follow these steps:
