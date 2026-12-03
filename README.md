@@ -10,8 +10,6 @@ EchoRevive AI is a premium AI-powered voicemail intelligence platform that trans
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-teal)
 ![License](https://img.shields.io/badge/license-MIT-orange)
 
----
-
 ## ✨ Features
 
 ### 🎯 Core Features
@@ -24,13 +22,6 @@ EchoRevive AI is a premium AI-powered voicemail intelligence platform that trans
 - **Conversation Memory**: Track conversation history for better context
 - **Advanced Search**: Search through messages by content, intent, or priority
 
-### 🎨 UI/UX Features
-- **Retro-Futuristic Design**: Nostalgic telephone aesthetic with modern AI interface
-- **Real-time Waveform Visualization**: Visual feedback during recording
-- **Dashboard Analytics**: Track message patterns and AI insights
-- **Dark/Light Mode**: Adaptive theme support
-- **Responsive Design**: Works seamlessly on desktop and mobile
-
 ### 🤖 AI Intelligence
 - **Multi-Agent Architecture**: 6 specialized AI agents working together
   - Transcription Agent
@@ -39,8 +30,6 @@ EchoRevive AI is a premium AI-powered voicemail intelligence platform that trans
   - Action Extraction Agent
   - Response Agent
   - Quality Review Agent
-
----
 
 ## 🚀 Quick Start
 
@@ -96,8 +85,6 @@ cp .env.local.example .env.local
 # Edit .env.local if needed
 ```
 
----
-
 ## 🎮 Running the Application
 
 ### Option 1: Using the Batch Script (Windows)
@@ -130,8 +117,6 @@ npm run dev
 - **Frontend**: http://localhost:5173
 - **Backend API**: http://localhost:8000
 - **API Documentation**: http://localhost:8000/docs
-
----
 
 ## 📁 Project Structure
 
@@ -179,8 +164,6 @@ echorevive-ai/
 └── README.md                  # This file
 ```
 
----
-
 ## 🔧 Configuration
 
 ### Backend Environment Variables (.env)
@@ -209,8 +192,6 @@ VITE_API_BASE_URL=http://localhost:8000/api/v1
 VITE_APP_NAME=EchoRevive AI
 ```
 
----
-
 ## 🎯 Usage Guide
 
 ### 1. Register/Login
@@ -235,8 +216,6 @@ VITE_APP_NAME=EchoRevive AI
 - Track AI processing performance
 - Monitor activity patterns
 - Get AI-powered insights
-
----
 
 ## 🤖 AI Agent Architecture
 
@@ -269,25 +248,6 @@ Final Analysis
 5. **Response Agent**: Generates contextual replies in various tones
 6. **Quality Review Agent**: Validates all agent outputs for consistency
 
----
-
-## 🎨 Design System
-
-### Color Palette
-
-- **Midnight Purple**: `#2E1B47` - Primary background
-- **Halloween Orange**: `#FF6B35` - Primary CTAs
-- **Soft Cream**: `#FFF9F0` - Light backgrounds
-- **Electric Violet**: `#8A2BE2` - AI elements
-- **Subtle Cyan**: `#00D4FF` - Interactive elements
-
-### Typography
-
-- **Primary Font**: Inter (Sans-serif)
-- **Monospace Font**: JetBrains Mono
-
----
-
 ## 📚 API Documentation
 
 ### Authentication Endpoints
@@ -309,8 +269,6 @@ DELETE /api/v1/messages/{id}   - Delete message
 
 ### Full API documentation available at: `http://localhost:8000/docs`
 
----
-
 ## 🧪 Testing
 
 ### Backend Tests
@@ -324,22 +282,6 @@ pytest
 cd frontend
 npm run test
 ```
-
----
-
-## 🛠️ Development
-
-### Code Style
-
-#### Backend (Python)
-- Follow PEP 8 guidelines
-- Use Black for formatting
-- Use type hints for all functions
-
-#### Frontend (TypeScript)
-- Use ESLint and Prettier
-- Strict TypeScript mode
-- Component-based architecture
 
 ### Git Workflow
 
@@ -356,8 +298,6 @@ git push origin feature/your-feature-name
 
 # Create pull request on GitHub
 ```
-
----
 
 ## 🚧 Roadmap
 
@@ -379,9 +319,7 @@ git push origin feature/your-feature-name
 - [ ] Custom AI model training
 - [ ] API for third-party integrations
 - [ ] Mobile app
-
----
-
+- [ ] 
 ## 🤝 Contributing
 
 We welcome contributions! Please follow these steps:
@@ -392,19 +330,13 @@ We welcome contributions! Please follow these steps:
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
----
-
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
----
-
 ## 👥 Team
 
 - **Developer**: [Tanya Garg](https://github.com/Tanya-garg10)
-
----
 
 ## 🙏 Acknowledgments
 
@@ -414,20 +346,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - Tailwind CSS for the beautiful UI
 - The open-source community
 
----
-
 ## 📞 Support
 
 For support, email support@echorevive.ai or open an issue on GitHub.
-
----
-
-## 🔗 Links
-
-- **GitHub Repository**: https://github.com/Tanya-garg10/EchoRevive-AI-Intelligent-Voice-Assistant-AI-Powered-Answering-Machine
-- **Documentation**: Coming soon
-- **Website**: Coming soon
-
----
 
 **Made with ❤️ by the EchoRevive AI Team**
