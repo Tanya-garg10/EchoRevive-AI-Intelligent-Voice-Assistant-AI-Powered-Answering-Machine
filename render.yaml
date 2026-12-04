@@ -36,5 +36,5 @@ services:
       - key: ALLOWED_HOSTS
         value: "*"
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: bash -c 'P="${PORT:-8000}"; [[ "$P" =~ ^[0-9]+$ ]] || P=8000; exec uvicorn app.main:app --host 0.0.0.0 --port "$P"'
     healthCheckPath: /health
