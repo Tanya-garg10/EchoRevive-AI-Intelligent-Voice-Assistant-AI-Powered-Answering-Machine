@@ -1,38 +1,37 @@
 # FastAPI & Web Framework
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
-python-multipart==0.0.6
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.32
 
 # Database
-sqlalchemy==2.0.23
-aiosqlite==0.19.0
+sqlalchemy==2.0.36
+aiosqlite==0.22.1
 alembic==1.13.1
-python-dotenv==1.0.0
+python-dotenv==1.2.4
+greenlet==3.5.6
 
 # Authentication & Security
-python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.5.0
+passlib[bcrypt]==1.9.5
 bcrypt==4.2.0
 
 # AI — Groq (Whisper speech-to-text)
-groq==0.9.0
+groq==1.7.0
 
-# AI — Google Gemini (intelligence engine) — current SDK
+# AI — Google Gemini (intelligence engine)
 google-genai==3.0.0
-# SQLAlchemy async driver
-greenlet==3.1.1
 
 # Data Validation
-pydantic==2.5.0
-pydantic-settings==2.1.0
+pydantic==2.14.1
+pydantic-settings==2.16.2
 
 # Utilities
-python-dateutil==2.8.2
-pytz==2023.3.post1
-email-validator==2.1.0
-aiofiles==23.2.1
+python-dateutil==2.9.0.post0
+pytz==2026.5
+email-validator==2.4.0
+aiofiles==25.1.0
 
 # Development & Testing
-pytest==7.4.3
-pytest-asyncio==0.21.1
-httpx==0.25.1
+pytest==9.2.0
+pytest-asyncio==1.5.0
+httpx==0.28.1
