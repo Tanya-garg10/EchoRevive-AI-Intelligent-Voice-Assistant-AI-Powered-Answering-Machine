@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.message import Message
 from app.db.models.task import Task
+from app.db.models.transcription import Transcription
 from app.db.models.user import User
 from app.db.session import get_db
 from app.api.v1.deps import get_current_user
@@ -78,6 +79,79 @@ async def list_conversations(
         "total": total,
         "page": page,
         "page_size": page_size,
+    }
+
+
+@router.get("/search")
+async def search_memory(
+    q: str = Query(..., min_length=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Search conversation memory across message summaries, titles, senders and transcriptions."""
+    like = f"%{q}%"
+    from sqlalchemy.orm import selectinload
+
+    rows = (
+        await db.execute(
+            select(Message)
+            .options(selectinload(Message.transcription))
+            .where(
+                Message.user_id == user.id,
+                Message.is_deleted == False,  # noqa: E712
+                (
+                    Message.title.ilike(like)
+                    | Message.summary.ilike(like)
+                    | Message.sender_name.ilike(like)
+                    | Message.ai_intent.ilike(like)
+                ),
+            )
+            .order_by(desc(Message.created_at))
+            .limit(limit)
+        )
+    ).scalars().all()
+
+    # Also match transcription text
+    t_rows = (
+        await db.execute(
+            select(Message)
+            .join(Transcription, Transcription.message_id == Message.id)
+            .options(selectinload(Message.transcription))
+            .where(
+                Message.user_id == user.id,
+                Message.is_deleted == False,  # noqa: E712
+                Transcription.text.ilike(like),
+            )
+            .order_by(desc(Message.created_at))
+            .limit(limit)
+        )
+    ).scalars().all()
+
+    seen = {m.id for m in rows}
+    for m in t_rows:
+        if m.id not in seen:
+            rows.append(m)
+            seen.add(m.id)
+
+    return {
+        "query": q,
+        "results": [
+            {
+                "id": m.id,
+                "contact": m.sender_name or m.sender_phone or m.sender_email or "Unknown",
+                "title": m.title,
+                "summary": m.summary,
+                "priority": m.priority,
+                "ai_intent": m.ai_intent,
+                "transcript_snippet": (
+                    m.transcription.text[:200] if m.transcription else None
+                ),
+                "created_at": m.created_at.isoformat() if m.created_at else None,
+            }
+            for m in rows[:limit]
+        ],
+        "total": len(rows),
     }
 
 

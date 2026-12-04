@@ -38,6 +38,7 @@ async function request<T = any>(
     }
     throw new ApiError(detail, res.status);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -102,6 +103,7 @@ export interface VoiceMessage {
   audio_format: string;
   sender_name: string | null;
   sender_phone: string | null;
+  sender_email?: string | null;
   title: string | null;
   summary: string | null;
   priority: string;
@@ -273,10 +275,16 @@ export const api = {
     return request(`/messages/${id}`, { method: "PATCH", body: JSON.stringify(body) });
   },
 
+  async deleteMessage(id: string) {
+    return request(`/messages/${id}`, { method: "DELETE" });
+  },
+
   audioUrl(path: string) {
-    // path like /api/v1/messages/audio/xyz.wav → absolute URL with auth handled by <audio>? 
-    // Audio element can't send headers, so demo-mode fallback on backend covers it.
-    return path.startsWith("http") ? path : `${API_BASE_URL.replace("/api/v1", "")}${path}`;
+    // <audio> cannot send Authorization headers, so pass the JWT as ?token=.
+    const base = path.startsWith("http") ? path : `${API_BASE_URL.replace("/api/v1", "")}${path}`;
+    const token = getToken();
+    if (!token || base.includes("token=")) return base;
+    return `${base}${base.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`;
   },
 
   // ── Tasks ──
@@ -295,6 +303,24 @@ export const api = {
     });
   },
 
+  async createTask(body: {
+    title: string;
+    message_id?: string;
+    description?: string;
+    priority?: string;
+    task_type?: string;
+    due_date?: string;
+  }) {
+    return request<MessageTask>("/tasks/", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+
+  async deleteTask(id: string) {
+    return request(`/tasks/${id}`, { method: "DELETE" });
+  },
+
   // ── Replies ──
   async listReplies(messageId?: string) {
     const qs = messageId ? `?message_id=${messageId}` : "";
@@ -308,6 +334,13 @@ export const api = {
     });
   },
 
+  async updateReply(id: string, body: { reply_text?: string; delivery_status?: string; user_rating?: number }) {
+    return request<GeneratedReply>(`/replies/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  },
+
   // ── Dashboard ──
   async dashboardStats(): Promise<DashboardStats> {
     return request("/dashboard/stats");
@@ -315,6 +348,85 @@ export const api = {
 
   async recentMessages(limit = 10) {
     return request<{ messages: any[] }>(`/dashboard/recent?limit=${limit}`);
+  },
+
+  async analytics() {
+    return request<{
+      total_messages: number;
+      processed_messages: number;
+      failed_messages: number;
+      processing_success_rate: number;
+      task_total: number;
+      task_done: number;
+      task_completion_rate: number;
+      avg_audio_duration_seconds: number;
+      sentiment_distribution: Record<string, number>;
+      status_distribution: Record<string, number>;
+      messages_last_30_days: { date: string; count: number }[];
+    }>("/dashboard/analytics");
+  },
+
+  // ── Agents ──
+  async agentStatus() {
+    return request<{
+      agents: {
+        id: string;
+        name: string;
+        description: string;
+        status: string;
+        configured: boolean;
+        model: string | null;
+        note: string | null;
+      }[];
+      pipeline: string;
+    }>("/agents/status");
+  },
+
+  async agentExecutions(limit = 20) {
+    return request<{
+      executions: {
+        message_id: string;
+        sender: string;
+        priority: string;
+        intent: string;
+        status: string;
+        summary: string | null;
+        created_at: string | null;
+        agents: {
+          agent: string;
+          status: string;
+          duration_ms: number;
+          model: string | null;
+          error: string | null;
+          output_preview: unknown;
+        }[];
+      }[];
+      total: number;
+    }>(`/agents/executions?limit=${limit}`);
+  },
+
+  // ── Memory search ──
+  async searchMemory(q: string, limit = 20) {
+    return request<{
+      query: string;
+      results: {
+        id: string;
+        contact: string;
+        title: string | null;
+        summary: string | null;
+        priority: string;
+        ai_intent: string | null;
+        transcript_snippet: string | null;
+        created_at: string | null;
+      }[];
+      total: number;
+    }>(`/conversations/search?q=${encodeURIComponent(q)}&limit=${limit}`);
+  },
+
+  async getConversation(contact: string) {
+    return request<{ contact: string; messages: any[]; total: number }>(
+      `/conversations/${encodeURIComponent(contact)}`
+    );
   },
 
   // ── Conversations ──

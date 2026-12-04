@@ -27,6 +27,7 @@ from app.db.models.task import Task
 from app.db.models.user import User
 from app.db.session import get_db
 from app.api.v1.deps import get_current_user
+from app.services.auth_service import auth_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -100,6 +101,7 @@ def _serialize_analysis(a) -> dict:
         "response_tone": a.response_tone,
         "quality_score": a.quality_score,
         "quality_issues": a.quality_issues,
+        "processing_chain": a.processing_chain,
     }
 
 
@@ -186,8 +188,27 @@ async def upload_message(
 
 
 @router.get("/audio/{filename}")
-async def get_audio(filename: str, user: User = Depends(get_current_user)):
-    """Serve an uploaded audio file for playback."""
+async def get_audio(
+    filename: str,
+    token: Optional[str] = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Serve an uploaded audio file for playback.
+
+    Accepts the JWT via ?token= because <audio> elements cannot send
+    Authorization headers.
+    """
+    if token:
+        try:
+            token_data = auth_service.verify_token(token)
+            user = await auth_service.get_user_by_id(db, token_data.user_id)
+        except Exception:
+            raise HTTPException(status_code=401, detail="Invalid token")
+    else:
+        # Fall back to the standard dependency path (demo mode or header auth
+        # handled by clients that can set headers, e.g. fetch).
+        user = await get_current_user(token=None, db=db)
+
     # Prevent path traversal
     safe_name = Path(filename).name
     file_path = _upload_dir() / safe_name
@@ -316,3 +337,30 @@ async def update_message(
         message.is_important = bool(body["is_important"])
     await db.commit()
     return {"id": message.id, "status": message.status, "is_important": message.is_important}
+
+
+@router.delete("/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_message(
+    message_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Soft-delete a message and its audio file reference."""
+    result = await db.execute(
+        select(Message).where(Message.id == message_id, Message.user_id == user.id)
+    )
+    message = result.scalar_one_or_none()
+    if not message:
+        raise NotFoundError("Message not found")
+
+    if message.audio_filename:
+        audio_path = _upload_dir() / Path(message.audio_filename).name
+        try:
+            if audio_path.exists():
+                audio_path.unlink()
+        except OSError:
+            logger.warning(f"[Messages] Could not delete audio file {audio_path}")
+
+    message.is_deleted = True
+    message.status = "deleted"
+    await db.commit()

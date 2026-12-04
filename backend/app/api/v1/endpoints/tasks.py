@@ -6,10 +6,12 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy import select, func, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError, ValidationError
+from app.db.models.message_analysis import MessageAnalysis
 from app.db.models.task import Task
 from app.db.models.user import User
 from app.db.session import get_db
@@ -116,3 +118,93 @@ async def update_task(
 
     await db.commit()
     return _serialize(task)
+
+
+class TaskCreate(BaseModel):
+    title: str
+    message_id: Optional[str] = None
+    description: Optional[str] = None
+    priority: str = "normal"
+    task_type: str = "action"
+    due_date: Optional[str] = None
+
+
+@router.post("/", status_code=status.HTTP_201_CREATED)
+async def create_task(
+    body: TaskCreate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Create a task manually. Links to a message when message_id is provided."""
+    if body.priority not in VALID_PRIORITIES:
+        raise ValidationError(f"Invalid priority '{body.priority}'")
+
+    message_id = body.message_id
+    contact_name = contact_phone = contact_email = None
+    analysis_id = None
+
+    if message_id:
+        from app.db.models.message import Message
+        msg = (
+            await db.execute(
+                select(Message).where(Message.id == message_id, Message.user_id == user.id)
+            )
+        ).scalar_one_or_none()
+        if not msg:
+            raise NotFoundError("Message not found")
+        contact_name = msg.sender_name
+        contact_phone = msg.sender_phone
+        contact_email = msg.sender_email
+        analysis = (
+            await db.execute(
+                select(MessageAnalysis).where(MessageAnalysis.message_id == message_id)
+            )
+        ).scalar_one_or_none()
+        analysis_id = analysis.id if analysis else None
+    else:
+        message_id = "manual"
+
+    due = None
+    if body.due_date:
+        try:
+            due = datetime.fromisoformat(body.due_date.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValidationError("Invalid due_date format (use ISO 8601)")
+
+    task = Task(
+        message_id=message_id,
+        user_id=user.id,
+        analysis_id=analysis_id,
+        title=body.title[:500],
+        description=body.description,
+        task_type=body.task_type,
+        priority=body.priority,
+        status="todo",
+        due_date=due,
+        contact_name=contact_name,
+        contact_phone=contact_phone,
+        contact_email=contact_email,
+        extraction_confidence=0.0,
+        extraction_source="manual",
+    )
+    db.add(task)
+    await db.commit()
+    await db.refresh(task)
+    return _serialize(task)
+
+
+@router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_task(
+    task_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    task = (
+        await db.execute(
+            select(Task).where(Task.id == task_id, Task.user_id == user.id)
+        )
+    ).scalar_one_or_none()
+    if not task:
+        raise NotFoundError("Task not found")
+    await db.delete(task)
+    await db.commit()

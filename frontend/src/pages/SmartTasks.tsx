@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { CheckSquare, List, Columns, Plus, Clock, ArrowRight } from 'lucide-react';
+import { CheckSquare, List, Columns, Plus, Clock, ArrowRight, Trash2, X } from 'lucide-react';
 import api, { MessageTask } from '../services/api';
 
 interface TaskItem {
@@ -38,6 +38,11 @@ const SmartTasks: React.FC = () => {
   const [view, setView] = useState<'kanban'|'list'>('kanban');
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showAdd, setShowAdd] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newPriority, setNewPriority] = useState('normal');
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -71,6 +76,33 @@ const SmartTasks: React.FC = () => {
     }
   };
 
+  const remove = async (id: string) => {
+    const prev = tasks;
+    setTasks(t => t.filter(x => x.id !== id));
+    try {
+      await api.deleteTask(id);
+    } catch {
+      setTasks(prev);
+    }
+  };
+
+  const addTask = async () => {
+    if (!newTitle.trim()) return;
+    setAdding(true);
+    setAddError(null);
+    try {
+      const created = await api.createTask({ title: newTitle.trim(), priority: newPriority });
+      setTasks(prev => [toTaskItem(created), ...prev]);
+      setNewTitle('');
+      setNewPriority('normal');
+      setShowAdd(false);
+    } catch (e: any) {
+      setAddError(e.message || 'Failed to create task');
+    } finally {
+      setAdding(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -89,12 +121,35 @@ const SmartTasks: React.FC = () => {
               <List className="w-4 h-4" style={view === 'list' ? { color: 'var(--color-midnight-plum)' } : {}} />
             </button>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm"
+          <button onClick={() => setShowAdd(s => !s)} className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm"
             style={{ background: 'var(--gradient-accent)', color: 'var(--color-midnight-plum)' }}>
             <Plus className="w-4 h-4" /> Add Task
           </button>
         </div>
       </div>
+
+      {showAdd && (
+        <div className="card">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold" style={{ color: 'var(--color-warm-ivory)' }}>New Task</h3>
+            <button onClick={() => setShowAdd(false)} style={{ color: 'var(--color-cool-gray)' }}><X className="w-4 h-4" /></button>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <input value={newTitle} onChange={e => setNewTitle(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && addTask()}
+              placeholder="Task title…" className="input flex-1 min-w-[200px]" />
+            <select value={newPriority} onChange={e => setNewPriority(e.target.value)} className="input w-36">
+              {['low', 'normal', 'high', 'critical'].map(p => <option key={p} value={p} className="capitalize">{p}</option>)}
+            </select>
+            <button onClick={addTask} disabled={adding || !newTitle.trim()}
+              className="px-5 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-50"
+              style={{ background: 'var(--gradient-accent)', color: 'var(--color-midnight-plum)' }}>
+              {adding ? 'Adding…' : 'Create'}
+            </button>
+          </div>
+          {addError && <p className="text-xs mt-2" style={{ color: '#FCA5A5' }}>{addError}</p>}
+        </div>
+      )}
 
       {loading && (
         <div className="card p-8 text-center text-sm" style={{ color: 'var(--color-cool-gray)' }}>Loading tasks…</div>
@@ -119,7 +174,7 @@ const SmartTasks: React.FC = () => {
                 </div>
                 <div className="space-y-3">
                   {colTasks.map(task => (
-                    <div key={task.id} className="p-3 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+                    <div key={task.id} className="group p-3 rounded-xl transition-all duration-200 hover:scale-[1.02]"
                       style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}>
                       <div className="flex items-start gap-2">
                         <button onClick={() => toggle(task.id)} className="mt-0.5 w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center"
@@ -127,8 +182,14 @@ const SmartTasks: React.FC = () => {
                           {task.status === 'done' && <span className="text-white text-xs">✓</span>}
                         </button>
                         <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-medium ${task.status === 'done' ? 'line-through opacity-50' : ''}`}
-                            style={{ color: 'var(--color-warm-ivory)' }}>{task.title}</p>
+                          <div className="flex items-start gap-2">
+                            <p className={`text-sm font-medium flex-1 ${task.status === 'done' ? 'line-through opacity-50' : ''}`}
+                              style={{ color: 'var(--color-warm-ivory)' }}>{task.title}</p>
+                            <button onClick={() => remove(task.id)} className="p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-red-500/20 transition-all"
+                              style={{ color: 'var(--color-cool-gray)' }} title="Delete task">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                           <p className="text-xs mt-1" style={{ color: 'var(--color-cool-gray)' }}>{task.contact}</p>
                           <div className="flex items-center gap-2 mt-2">
                             <div className="w-2 h-2 rounded-full" style={{ background: priorityColor[task.priority] }} />
