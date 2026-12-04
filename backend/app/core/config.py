@@ -51,7 +51,7 @@ class Settings(BaseSettings):
 
     # Google Gemini — intelligence engine
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     # Google Cloud TTS (optional — browser fallback used if not set)
     GOOGLE_APPLICATION_CREDENTIALS: Optional[str] = None

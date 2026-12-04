@@ -179,7 +179,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=30
 
 # Google Gemini AI (intelligence engine)
 GEMINI_API_KEY=your-gemini-api-key-here
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 
 # Groq Whisper (speech-to-text)
 GROQ_API_KEY=your-groq-api-key-here

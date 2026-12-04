@@ -26,7 +26,7 @@ services:
       - key: UPLOAD_DIR
         value: /tmp/uploads
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: GROQ_STT_MODEL
         value: whisper-large-v3-turbo
       - key: ENABLE_DEMO_MODE
