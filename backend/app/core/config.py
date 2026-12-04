@@ -15,14 +15,24 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
-    # CORS
-    CORS_ORIGINS: List[str] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ]
-    ALLOWED_HOSTS: List[str] = ["*"]
+    # CORS — stored as raw string so any format works (JSON list or comma-separated)
+    CORS_ORIGINS: str = '["http://localhost:5173","http://127.0.0.1:5173","http://localhost:3000","http://127.0.0.1:3000"]'
+    ALLOWED_HOSTS: str = "*"
+
+    @property
+    def cors_origins_list(self) -> List[str]:
+        import json
+        try:
+            parsed = json.loads(self.CORS_ORIGINS)
+            if isinstance(parsed, list):
+                return [str(o) for o in parsed]
+        except Exception:
+            pass
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def allowed_hosts_list(self) -> List[str]:
+        return [h.strip() for h in self.ALLOWED_HOSTS.split(",") if h.strip()]
 
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./echorevive.db"
