@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 from typing import List, Optional
 import os
@@ -69,6 +70,15 @@ class Settings(BaseSettings):
     AGENT_MAX_RETRIES: int = 2
     # Minimum Gemini confidence to accept a result (0–1)
     MIN_CONFIDENCE: float = 0.5
+
+    @field_validator("PORT", mode="before")
+    @classmethod
+    def _coerce_port(cls, v):
+        # Render injects PORT="auto ($PORT)" — fall back to 8000
+        try:
+            return int(v)
+        except (TypeError, ValueError):
+            return 8000
 
     class Config:
         env_file = ".env"
