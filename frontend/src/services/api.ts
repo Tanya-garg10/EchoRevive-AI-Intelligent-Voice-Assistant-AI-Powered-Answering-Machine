@@ -99,6 +99,7 @@ export interface VoiceMessage {
   id: string;
   audio_filename: string;
   audio_url: string;
+  audio_available?: boolean;
   audio_duration: number;
   audio_format: string;
   sender_name: string | null;

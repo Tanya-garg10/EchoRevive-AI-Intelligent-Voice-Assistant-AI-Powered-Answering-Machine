@@ -49,6 +49,10 @@ def _serialize_message(m: Message) -> dict:
         "id": m.id,
         "audio_filename": m.audio_filename,
         "audio_url": m.audio_url,
+        "audio_available": bool(
+            m.audio_filename
+            and (_upload_dir() / Path(m.audio_filename).name).exists()
+        ),
         "audio_duration": m.audio_duration,
         "audio_format": m.audio_format,
         "sender_name": m.sender_name,

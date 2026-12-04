@@ -28,7 +28,7 @@ const RecentMessages: React.FC<{ messages: VoiceMessage[] }> = ({ messages }) =>
   const [playingId, setPlayingId] = useState<string | null>(null);
 
   const play = (m: VoiceMessage) => {
-    if (!m.audio_url) return;
+    if (!m.audio_url || m.audio_available === false) return;
     if (playingId === m.id) {
       audioRef.current?.pause();
       setPlayingId(null);

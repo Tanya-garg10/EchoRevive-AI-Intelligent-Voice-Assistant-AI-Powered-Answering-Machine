@@ -41,7 +41,7 @@ const RetroAnsweringMachine: React.FC<{ messages: VoiceMessage[] }> = ({ message
   // Load audio when selection changes
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !current?.audio_url) return;
+    if (!audio || !current?.audio_url || current.audio_available === false) return;
     audio.src = api.audioUrl(current.audio_url);
     setIsPlaying(false);
     setAudioError(false);
@@ -50,7 +50,7 @@ const RetroAnsweringMachine: React.FC<{ messages: VoiceMessage[] }> = ({ message
 
   const togglePlay = () => {
     const audio = audioRef.current;
-    if (!audio || !current?.audio_url) { setAudioError(true); return; }
+    if (!audio || !current?.audio_url || current.audio_available === false) { setAudioError(true); return; }
     if (isPlaying) { audio.pause(); setIsPlaying(false); }
     else { audio.play().then(() => setIsPlaying(true)).catch(() => setAudioError(true)); }
   };
@@ -60,7 +60,7 @@ const RetroAnsweringMachine: React.FC<{ messages: VoiceMessage[] }> = ({ message
     setCurrentMessage(clamped);
     setTimeout(() => {
       const audio = audioRef.current;
-      if (audio && messages[clamped]?.audio_url) {
+      if (audio && messages[clamped]?.audio_url && messages[clamped].audio_available !== false) {
         audio.src = api.audioUrl(messages[clamped].audio_url!);
         audio.play().then(() => setIsPlaying(true)).catch(() => {});
       }
@@ -180,7 +180,7 @@ const RetroAnsweringMachine: React.FC<{ messages: VoiceMessage[] }> = ({ message
             <SkipForward className="w-4 h-4 rotate-180" />
           </button>
 
-          <button onClick={togglePlay} disabled={!current?.audio_url}
+          <button onClick={togglePlay} disabled={!current?.audio_url || current?.audio_available === false}
             className="w-16 h-16 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 disabled:opacity-40"
             style={{
               background: isPlaying ? 'linear-gradient(145deg, #cc6b25, #ff8a32)' : 'var(--gradient-accent)',

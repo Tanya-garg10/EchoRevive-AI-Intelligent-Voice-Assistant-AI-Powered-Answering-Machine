@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, Brain, CheckCircle, Archive, Mic, Clock, ChevronRight, Volume2 } from 'lucide-react';
 import api, { VoiceMessage, GeneratedReply } from '../services/api';
 
@@ -57,12 +58,13 @@ const priorityStyle: Record<string, { bg: string; text: string }> = {
 };
 
 const VoiceInbox: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [messages, setMessages] = useState<InboxMessage[]>([]);
   const [selected, setSelected] = useState<InboxMessage | null>(null);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('ALL');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [filter, setFilter] = useState(searchParams.get('status') === 'unread' ? 'UNREAD' : 'ALL');
   const [reply, setReply] = useState<GeneratedReply | null>(null);
   const [replyLoading, setReplyLoading] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -127,10 +129,19 @@ const VoiceInbox: React.FC = () => {
     window.speechSynthesis.speak(utter);
   };
 
-  const filtered = messages.filter(m =>
-    (filter === 'ALL' || m.priority === filter) &&
-    (m.from.toLowerCase().includes(search.toLowerCase()) || m.company.toLowerCase().includes(search.toLowerCase()))
-  );
+  const filtered = messages.filter(m => {
+    const q = search.toLowerCase();
+    const matchesFilter = filter === 'ALL' ? true
+      : filter === 'UNREAD' ? m.unread
+      : m.priority === filter;
+    return matchesFilter && (
+      !q ||
+      m.from.toLowerCase().includes(q) ||
+      m.company.toLowerCase().includes(q) ||
+      m.summary.toLowerCase().includes(q) ||
+      m.transcription.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="flex gap-6 h-[calc(100vh-180px)]">
@@ -147,11 +158,11 @@ const VoiceInbox: React.FC = () => {
           </div>
           {/* Filter tabs */}
           <div className="flex gap-1">
-            {['ALL','CRITICAL','HIGH','NORMAL','LOW'].map(f => (
+            {['ALL','UNREAD','CRITICAL','HIGH','NORMAL','LOW'].map(f => (
               <button key={f} onClick={() => setFilter(f)}
                 className="flex-1 py-1 rounded-lg text-xs font-medium transition-all duration-200"
                 style={filter === f ? { background: 'var(--gradient-accent)', color: 'var(--color-midnight-plum)' } : { color: 'var(--color-cool-gray)' }}>
-                {f === 'ALL' ? 'All' : f.charAt(0) + f.slice(1).toLowerCase()}
+                {f === 'ALL' ? 'All' : f === 'UNREAD' ? 'Unread' : f.charAt(0) + f.slice(1).toLowerCase()}
               </button>
             ))}
           </div>
@@ -236,11 +247,11 @@ const VoiceInbox: React.FC = () => {
 
         {/* Audio player */}
         <div className="p-5 rounded-2xl mb-6" style={{ background: 'linear-gradient(135deg, #1a0f2e, #0d0718)', border: '1px solid #3D2060' }}>
-          {selected.raw.audio_url ? (
+          {selected.raw.audio_url && selected.raw.audio_available !== false ? (
             <audio controls src={api.audioUrl(selected.raw.audio_url)} className="w-full"
               style={{ accentColor: 'var(--color-electric-orange)' }} />
           ) : (
-            <p className="text-sm text-center py-2" style={{ color: 'var(--color-cool-gray)' }}>No audio available</p>
+            <p className="text-sm text-center py-2" style={{ color: 'var(--color-cool-gray)' }}>Audio file unavailable (recording was removed)</p>
           )}
           <div className="flex justify-between mt-2">
             <span className="text-xs font-mono" style={{ color: 'var(--color-cool-gray)' }}>{selected.duration}</span>

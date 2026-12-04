@@ -55,7 +55,7 @@ const RetroRevival: React.FC = () => {
   // Keep audio element in sync with selection
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !msg?.audio_url) return;
+    if (!audio || !msg?.audio_url || msg.audio_available === false) return;
     audio.src = api.audioUrl(msg.audio_url);
     audio.volume = volume / 100;
     setPlaying(false);
@@ -66,7 +66,7 @@ const RetroRevival: React.FC = () => {
 
   const togglePlay = () => {
     const audio = audioRef.current;
-    if (!audio || !msg?.audio_url) { setAudioError(true); return; }
+    if (!audio || !msg?.audio_url || msg.audio_available === false) { setAudioError(true); return; }
     if (playing) { audio.pause(); setPlaying(false); }
     else { audio.play().then(() => setPlaying(true)).catch(() => setAudioError(true)); }
   };
@@ -76,7 +76,7 @@ const RetroRevival: React.FC = () => {
     // autoplay next selection
     setTimeout(() => {
       const audio = audioRef.current;
-      if (audio && messages[i]?.audio_url) {
+      if (audio && messages[i]?.audio_url && messages[i].audio_available !== false) {
         audio.src = api.audioUrl(messages[i].audio_url!);
         audio.play().then(() => setPlaying(true)).catch(() => {});
       }
@@ -221,7 +221,7 @@ const RetroRevival: React.FC = () => {
             <div className="flex items-center justify-center gap-4">
               {[
                 { icon: SkipBack, action: prev, label: 'REW', small: true, disabled: current === 0 },
-                { icon: playing ? Pause : Play, action: togglePlay, label: playing ? 'PAUSE' : 'PLAY', small: false, disabled: !msg?.audio_url },
+                { icon: playing ? Pause : Play, action: togglePlay, label: playing ? 'PAUSE' : 'PLAY', small: false, disabled: !msg?.audio_url || msg?.audio_available === false },
                 { icon: SkipForward, action: next, label: 'FWD', small: true, disabled: current >= messages.length - 1 },
               ].map((btn, i) => (
                 <button key={i} onClick={btn.action} disabled={btn.disabled}

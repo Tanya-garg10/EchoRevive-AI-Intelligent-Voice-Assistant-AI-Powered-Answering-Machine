@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { MessageSquare, RefreshCw, Copy, Volume2, Check, Loader2 } from 'lucide-react';
+import { MessageSquare, RefreshCw, Copy, Volume2, Check, Loader2, ChevronDown } from 'lucide-react';
 import { api, VoiceMessage, GeneratedReply } from '../services/api';
 
 const TONES = [
@@ -189,11 +189,14 @@ const ResponseStudio: React.FC = () => {
                   </div>
                   <div>
                     <label className="text-xs mb-1 block" style={{ color: 'var(--color-cool-gray)' }}>Language</label>
-                    <select value={lang} onChange={e => setLang(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg text-sm appearance-none"
-                      style={{ background: 'var(--color-midnight-plum)', border: '1px solid var(--glass-border)', color: 'var(--color-warm-ivory)' }}>
-                      {LANGS.map(l => <option key={l} value={l}>{LANG_LABELS[l]}</option>)}
-                    </select>
+                    <div className="relative">
+                      <select value={lang} onChange={e => setLang(e.target.value)}
+                        className="w-full px-3 py-2 pr-8 rounded-lg text-sm appearance-none"
+                        style={{ background: 'var(--color-midnight-plum)', border: '1px solid var(--glass-border)', color: 'var(--color-warm-ivory)' }}>
+                        {LANGS.map(l => <option key={l} value={l}>{LANG_LABELS[l]}</option>)}
+                      </select>
+                      <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-cool-gray)' }} />
+                    </div>
                   </div>
                 </div>
               </div>
