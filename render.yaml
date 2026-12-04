@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: echorevive-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    # Pin Python 3.12 — some pinned deps (greenlet 3.1.1) lack wheels for 3.14
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      # --- Fill these in the Render dashboard (Environment tab) ---
+      - key: SECRET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DEBUG
+        value: "false"
+      - key: ENVIRONMENT
+        value: "production"
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GROQ_STT_MODEL
+        value: whisper-large-v3-turbo
+      - key: ENABLE_DEMO_MODE
+        value: "true"
+      - key: DEMO_USER_EMAIL
+        value: demo@echorevive.ai
+      - key: ALLOWED_HOSTS
+        value: "*"
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
