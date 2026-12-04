@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Brain, Mic, Target, Zap, CheckSquare, Calendar, Users, MessageSquare, AlertCircle, Loader2 } from 'lucide-react';
+import { Brain, Mic, Target, Zap, CheckSquare, Calendar, Users, MessageSquare, AlertCircle, Loader2, ChevronDown } from 'lucide-react';
 import { api, VoiceMessage } from '../services/api';
 
 const confidenceColor = (c: number) => (c >= 90 ? '#10B981' : c >= 75 ? '#FF8A32' : '#EF4444');
@@ -68,15 +68,20 @@ const AIIntelligence: React.FC = () => {
           <h1 className="text-4xl font-bold mb-2" style={{ color: 'var(--color-warm-ivory)' }}>AI Intelligence Center</h1>
           <p style={{ color: 'var(--color-cool-gray)' }}>Deep analysis of voice message intelligence</p>
         </div>
-        <select value={message?.id || ''} onChange={e => selectMessage(e.target.value)}
-          className="px-3 py-2 rounded-xl text-sm max-w-xs"
-          style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', color: 'var(--color-warm-ivory)' }}>
-          {messages.map(m => (
-            <option key={m.id} value={m.id}>
-              {(m.sender_name || m.sender_phone || 'Unknown').slice(0, 30)} — {m.created_at ? new Date(m.created_at).toLocaleDateString() : ''}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select value={message?.id || ''} onChange={e => selectMessage(e.target.value)}
+            className="px-3 py-2 pr-9 rounded-xl text-sm max-w-xs appearance-none"
+            style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', color: 'var(--color-warm-ivory)' }}>
+            {loading && <option value="">Loading messages…</option>}
+            {!loading && messages.length === 0 && <option value="">No messages yet</option>}
+            {messages.map(m => (
+              <option key={m.id} value={m.id}>
+                {(m.sender_name || m.sender_phone || 'Unknown').slice(0, 30)} — {m.created_at ? new Date(m.created_at).toLocaleDateString() : ''}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-cool-gray)' }} />
+        </div>
       </div>
 
       {error && (

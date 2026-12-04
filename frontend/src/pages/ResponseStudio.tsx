@@ -135,15 +135,20 @@ const ResponseStudio: React.FC = () => {
             <div className="card">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-semibold" style={{ color: 'var(--color-warm-ivory)' }}>Message</h3>
-                <select value={messageId} onChange={e => setMessageId(e.target.value)}
-                  className="text-xs px-2 py-1 rounded-lg max-w-[160px]"
-                  style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', color: 'var(--color-warm-ivory)' }}>
-                  {messages.map(m => (
-                    <option key={m.id} value={m.id}>
-                      {(m.sender_name || m.sender_phone || 'Unknown').slice(0, 25)} — {m.created_at ? new Date(m.created_at).toLocaleDateString() : ''}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select value={messageId} onChange={e => setMessageId(e.target.value)}
+                    className="text-xs pl-2 pr-7 py-1.5 rounded-lg max-w-[180px] appearance-none"
+                    style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', color: 'var(--color-warm-ivory)' }}>
+                    {loadingMsgs && <option value="">Loading…</option>}
+                    {!loadingMsgs && messages.length === 0 && <option value="">No messages</option>}
+                    {messages.map(m => (
+                      <option key={m.id} value={m.id}>
+                        {(m.sender_name || m.sender_phone || 'Unknown').slice(0, 25)} — {m.created_at ? new Date(m.created_at).toLocaleDateString() : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-cool-gray)' }} />
+                </div>
               </div>
 
               {message && (
