@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import inspect, text
 import logging
 from contextlib import asynccontextmanager
 
@@ -30,6 +31,27 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"Failed to create database tables: {e}")
         logger.info("Database initialization skipped - will work in demo mode")
+
+    # Add columns that were introduced after tables already existed
+    # (create_all does not ALTER existing tables)
+    try:
+        async with engine.begin() as conn:
+            def _add_missing_columns(sync_conn):
+                insp = inspect(sync_conn)
+                for table in Base.metadata.sorted_tables:
+                    if not insp.has_table(table.name):
+                        continue
+                    existing = {c["name"] for c in insp.get_columns(table.name)}
+                    for col in table.columns:
+                        if col.name not in existing:
+                            col_type = col.type.compile(sync_conn.dialect)
+                            sync_conn.execute(
+                                text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col_type}')
+                            )
+                            logger.info(f"Added missing column {table.name}.{col.name}")
+            await conn.run_sync(_add_missing_columns)
+    except Exception as e:
+        logger.warning(f"Column migration check failed: {e}")
     
     yield
     
